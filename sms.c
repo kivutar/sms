@@ -3,7 +3,7 @@
 #include <thread.h>
 #include <draw.h>
 #include <keyboard.h>
-#include "../eui.h"
+#include "eui.h"
 #include "dat.h"
 #include "fns.h"
 
