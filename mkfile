@@ -3,6 +3,7 @@
 BIN=/$objtype/bin/games
 TARG=sms
 OFILES=\
+	z80.$O\
 	mem.$O\
 	vdp.$O\
 	psg.$O\
