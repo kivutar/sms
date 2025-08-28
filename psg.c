@@ -1,11 +1,13 @@
-#include <stdint.h>
-#include <stdbool.h>
-#include <stdio.h>
+#include <u.h>
+#include <libc.h>
+#include <thread.h>
+#include "../eui.h"
 #include "dat.h"
+#include "fns.h"
 
 #define NOISE_TAPPED 0x9
 
-static const uint8_t noise_table[3] = { 0x10, 0x20, 0x40 };
+static const u8int noise_table[3] = { 0x10, 0x20, 0x40 };
 static const short vol_table[16] = {
 	8191, 6507, 5168, 4105, 3261, 2590, 2057,
 	1642, 1298, 1031, 819, 650, 516, 410, 326, 0
@@ -13,23 +15,23 @@ static const short vol_table[16] = {
 
 static double cyclespersample;
 static double cycles;
-static uint16_t freqreg[4];
-static uint16_t countreg[4];
-static uint8_t attn[4];
+static u16int freqreg[4];
+static u16int countreg[4];
+static u8int attn[4];
 static bool flipflop[4];
-static uint16_t noise;
-static uint8_t curr_reg;
-static uint8_t curr_type;
+static u16int noise;
+static u8int curr_reg;
+static u8int curr_type;
 
 void
-psginit(const uint16_t rate, const int clockspd)
+psginit(const u16int rate, const int clockspd)
 {
 	cyclespersample = (double)clockspd / (double)PSGDIV/ (double)rate;
 	cycles = cyclespersample;
 }
 
 void
-psgwrite(const uint8_t data)
+psgwrite(const u8int data)
 {
 	bool first = data & 128;
 	if(first){
@@ -49,8 +51,8 @@ psgwrite(const uint8_t data)
 		countreg[curr_reg] = freqreg[curr_reg] = (freqreg[curr_reg] & 0x0F) | ((data & 0x3F) << 4);
 }
 
-static inline uint16_t
-parity(uint16_t v)
+static inline u16int
+parity(u16int v)
 {
 	v ^= v >> 8;
 	v ^= v >> 4;
@@ -60,8 +62,8 @@ parity(uint16_t v)
 	return v;
 }
 
-static inline uint16_t
-vol(uint8_t chn)
+static inline u16int
+vol(u8int chn)
 {
 	return (flipflop[chn] ? 1 : -1) * vol_table[attn[chn]];
 }
@@ -70,15 +72,15 @@ int16_t
 psgstep()
 {
 	while(cycles > 0){
-		for(uint8_t i = 0; i < 4; i++){
+		for(u8int i = 0; i < 4; i++){
 			countreg[i]--;
 			if(!countreg[i]){
 				if(i < 3){
 					countreg[i] = freqreg[i];
 					flipflop[i] = !flipflop[i];
 				}else{
-					uint8_t nf = freqreg[3] & 3;
-					uint8_t fb = (freqreg[3] >> 2) & 1;
+					u8int nf = freqreg[3] & 3;
+					u8int fb = (freqreg[3] >> 2) & 1;
 					countreg[3] = nf == 3 ? freqreg[2] : (0x10 << nf);
 
 					noise = (noise >> 1) | ((fb ? parity(noise & NOISE_TAPPED) : noise & 1) << 15);

@@ -1,24 +1,22 @@
-#include <stdint.h>
+extern u32int irq;
 
-extern uint32_t irq;
+extern u8int reg[16];
 
-extern uint8_t reg[16];
+extern u8int z80bus, z80irq;
+extern u16int pc, curpc;
 
-extern uint8_t z80bus, z80irq;
-extern uint16_t pc, curpc;
+extern u16int ram[32768];
+extern u8int *prg;
+extern u8int *rom;
+extern u8int *mem;
 
-extern uint16_t ram[32768];
-extern uint8_t *prg;
-extern uint8_t *rom;
-extern uint8_t *mem;
-
-extern uint8_t vram[32768], vsram[40];
-extern uint8_t cram[64];
-extern uint32_t cramc[64];
+extern u8int vram[32768], vsram[40];
+extern u8int cram[64];
+extern u32int cramc[64];
 extern int vdpx, vdpy, frame, intla;
 
-extern uint8_t portDC;
-extern uint8_t portDD;
+extern u8int portDC;
+extern u8int portDD;
 
 enum {
 	MODE1   = 0x00,

@@ -1,40 +1,39 @@
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include "fns.h"
+#include <u.h>
+#include <libc.h>
+#include <thread.h>
+#include "../eui.h"
 #include "dat.h"
+#include "fns.h"
 
-#define sysfatal(fmt, ...){printf(fmt"\n", ##__VA_ARGS__); exit(EXIT_FAILURE);}
-
-uint16_t ram[32768] = {0};
-uint8_t vram[32768];
-uint8_t cram[64], vsram[40];
-uint32_t cramc[64];
-uint8_t reg[16] = {
+u16int ram[32768] = {0};
+u8int vram[32768];
+u8int cram[64], vsram[40];
+u32int cramc[64];
+u8int reg[16] = {
     0x36, 0x80, 0xff, 0xff,
     0xff, 0xff, 0xfb, 0x00,
     0x00, 0x00, 0xff, 0x00,
     0x00, 0x00, 0x00, 0x00,
 };
-uint8_t ctl[15];
+u8int ctl[15];
 
-uint8_t vdplatch;
+u8int vdplatch;
 
-uint8_t z80bus = 0;
-uint16_t ram_bank;
-uint8_t ram_enabled = 0;
+u8int z80bus = 0;
+u16int ram_bank;
+u8int ram_enabled = 0;
 
 int slotaddr[3] = {0, 0, 0};
 int nbank = 16;
 
 void
-cramwrite(uint16_t a, uint8_t v)
+cramwrite(u16int a, u8int v)
 {
 	cram[a & 0x1f] = v;
 
-	uint8_t r = (v & 0x03) << 6;
-	uint8_t g = (v & 0x0c) << 4;
-	uint8_t b = (v & 0x30) << 2;
+	u8int r = (v & 0x03) << 6;
+	u8int g = (v & 0x0c) << 4;
+	u8int b = (v & 0x30) << 2;
 
 	cramc[a & 0x1f] = (b << 16) | (g << 8) | r;
 
@@ -44,11 +43,10 @@ cramwrite(uint16_t a, uint8_t v)
 	// printf("\n");
 }
 
-uint8_t
-z80read(uint16_t a)
+u8int
+z80read(u16int a)
 {
 	// printf("z80read %x\n", a);
-	uint16_t v;
 
 	if (a < 0x400)
 		return rom[a];
@@ -69,16 +67,16 @@ z80read(uint16_t a)
 }
 
 void
-z80write(uint16_t a, uint8_t v)
+z80write(u16int a, u8int v)
 {
 	// printf("z80write %x %x\n", a, v);
 	if (a < 0x8000)
-		printf("wrong z80write page 0 or 1 %x %x\n", a, v);
+		print("wrong z80write page 0 or 1 %x %x", a, v);
 	else if (a < 0xC000)
 		if (ram_enabled)
 			ram[(a - 0x8000) + ram_bank] = v;
 		else
-			printf("wrong z80write page 2 %x %x\n", a, v);
+			print("wrong z80write page 2 %x %x", a, v);
 	else if (a < 0xE000)
 	{
 		mem[a] = v;
@@ -114,16 +112,16 @@ z80write(uint16_t a, uint8_t v)
 	}
 }
 
-uint8_t portDC = 0x00;
-uint8_t portDD = 0xff;
-uint8_t port3E = 0x00;
-uint8_t port3F = 0x00;
-uint8_t port3FHC = 0x00;
+u8int portDC = 0x00;
+u8int portDD = 0xff;
+u8int port3E = 0x00;
+u8int port3F = 0x00;
+u8int port3FHC = 0x00;
 
-uint8_t
-z80in(uint8_t port)
+u8int
+z80in(u8int port)
 {
-	// printf("z80in %x\n", port);
+	// print("z80in %x", port);
 	if (port < 0x40)
 		return 0xff;
 	else if (port >= 0x40 && port < 0x80)
@@ -144,11 +142,11 @@ z80in(uint8_t port)
 }
 
 void
-z80out(uint8_t port, uint8_t v)
+z80out(u8int port, u8int v)
 {
-	// printf("z80out %x %x\n", port, v);
+	// print("z80out %x %x", port, v);
 	if (port < 0x40){
-		// printf("  write to control register\n");
+		// print("  write to control register");
 		if ((port & 0x01) == 0x00)
 			port3E = v;
 		else{
@@ -156,14 +154,14 @@ z80out(uint8_t port, uint8_t v)
 			port3F = ((v & 0x80) | (v & 0x20) << 1) & 0xC0;
 		}
 	}else if ((port >= 0x40) && (port < 0x80)){
-		// printf("  write to SN76489 PSG\n");
+		// print("  write to SN76489 PSG");
 		psgwrite(v);
 	}else if ((port >= 0x80) && (port < 0xC0)){
-		// printf("  write to VDP\n");
+		// print("  write to VDP");
 		if ((port & 0x01) == 0x00)
 			vdpdata(v);
 		else
 			vdpctrl(v);
 	}else
-		printf("  write with no effect\n");
+		print("  write with no effect");
 }

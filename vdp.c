@@ -1,16 +1,18 @@
-#include <stdint.h>
-#include <stdio.h>
+#include <u.h>
+#include <libc.h>
+#include <thread.h>
+#include "../eui.h"
 #include "dat.h"
 #include "fns.h"
 
-extern uint8_t *pic;
+extern u8int *pic;
 
-uint8_t vdpcode, vdpstat = 0;
-uint16_t vdpaddr;
-uint8_t vdpbuf;
+u8int vdpcode, vdpstat = 0;
+u16int vdpaddr;
+u8int vdpbuf;
 int vdpx = 0, vdpyy, frame, intla;
 int first = 1;
-uint16_t hctr;
+u16int hctr;
 static int xmax, xdisp;
 enum { ymax = 262, yvbl = 234 };
 int vdpy = ymax-1;
@@ -23,12 +25,12 @@ vdpmode(void)
 }
 
 static void
-pixeldraw(int x, int y, uint32_t v)
+pixeldraw(int x, int y, u32int v)
 {
-	uint32_t *p;
-	union { uint32_t l; uint8_t b[4]; } u;
+	u32int *p;
+	union { u32int l; u8int b[4]; } u;
 
-	p = (uint32_t *)pic + (x + y * 320);
+	p = (u32int *)pic + (x + y * 320);
 	u.b[0] = v >> 16;
 	u.b[1] = v >> 8;
 	u.b[2] = v;
@@ -39,27 +41,27 @@ pixeldraw(int x, int y, uint32_t v)
 static void
 planes(void)
 {
-	uint16_t screenmap = (reg[PANT] & 0x0e) << 10;
+	u16int screenmap = (reg[PANT] & 0x0e) << 10;
 
-	uint8_t y = vdpy + reg[VERSCR];
+	u8int y = vdpy + reg[VERSCR];
 	y %= 224;
 	int ty = y >> 3;
 	int tyoff = y & 7;
 
-	uint8_t x = vdpx - reg[HORSCR];
+	u8int x = vdpx - reg[HORSCR];
 	int tx = x >> 3;
 	int txoff = x & 7;
 
-	uint16_t taddr = screenmap + (((ty << 5) + tx) << 1);
-	uint16_t tidx = vram[taddr];
-	uint8_t info = vram[taddr + 1];
+	u16int taddr = screenmap + (((ty << 5) + tx) << 1);
+	u16int tidx = vram[taddr];
+	u8int info = vram[taddr + 1];
 
 	if ((info & 1) != 0)
 		tidx = (tidx | 0x100) & 0x1ff;
 
-	uint8_t hflip = (info & 1 << 1) != 0;
-	uint8_t vflip = (info & 1 << 2) != 0;
-	uint8_t paloff = (info & 1 << 3) != 0 ? 16 : 0;
+	u8int hflip = (info & 1 << 1) != 0;
+	u8int vflip = (info & 1 << 2) != 0;
+	u8int paloff = (info & 1 << 3) != 0 ? 16 : 0;
 
 	int data = (tidx << 5) + ((vflip ? 7 - tyoff : tyoff) << 2);
 	int xx = hflip ? txoff : 7 - txoff;
@@ -77,8 +79,8 @@ int sprlst[64] = {-1};
 static void
 spritesinit(void)
 {
-	uint16_t t1 = (reg[SPRTAB] << 7 & 0x3f00);
-	uint16_t t2 = t1 + 0x80;
+	u16int t1 = (reg[SPRTAB] << 7 & 0x3f00);
+	u16int t2 = t1 + 0x80;
 
 	int bufidx = 0;
 	for(int i = bufidx; i < 8; i++)
@@ -109,9 +111,9 @@ spritesinit(void)
 static void
 sprites(void)
 {
-	uint16_t t1 = (reg[SPRTAB] << 7 & 0x3f00);
-	uint16_t t2 = t1 + 0x80;
-	uint16_t t3 = (reg[SPRADDR] << 11) & 0x2000;
+	u16int t1 = (reg[SPRTAB] << 7 & 0x3f00);
+	u16int t2 = t1 + 0x80;
+	u16int t3 = (reg[SPRADDR] << 11) & 0x2000;
 
 	for(int i = 7; i >= 0; i--){
 		if(sprlst[i] < 0) continue;
@@ -119,9 +121,9 @@ sprites(void)
 		int spr = sprlst[i];
 		int spridx = t1 + spr;
 		int y = vram[spridx] + 1;
-		uint16_t info = t2 + (spr << 1);
+		u16int info = t2 + (spr << 1);
 		int x = vram[info];
-		int h = (reg[MODE2] & 1 << 1) != 0 ? 16 : 8;
+		//int h = (reg[MODE2] & 1 << 1) != 0 ? 16 : 8;
 
 		int t = vram[info + 1];
 		t &= (reg[MODE2] & 1 << 1) != 0 ? 0xfe : 0xff;
@@ -139,7 +141,7 @@ sprites(void)
 }
 
 void
-vdpctrl(uint8_t v)
+vdpctrl(u8int v)
 {
 	// printf("	vdp write to control port %x\n", v);
 
@@ -167,7 +169,7 @@ vdpctrl(uint8_t v)
 }
 
 void
-vdpdata(uint8_t v)
+vdpdata(u8int v)
 {
 	// printf("	vdp (code: %x) write to data port %x\n", vdpcode, v);
 	first = 1;
@@ -183,10 +185,10 @@ vdpdata(uint8_t v)
 	vdpaddr &= 0x3fff;
 }
 
-uint8_t
+u8int
 vdpdataport(void)
 {
-	uint8_t v = vdpbuf;
+	u8int v = vdpbuf;
 	vdpbuf = vram[vdpaddr];
 	vdpaddr++;
 	vdpaddr &= 0x3fff;
@@ -195,10 +197,10 @@ vdpdataport(void)
 	return v;
 }
 
-uint8_t
+u8int
 vdpstatus(void)
 {
-	uint8_t v = vdpstat | 0x1f;
+	u8int v = vdpstat | 0x1f;
 	vdpstat = 0;
 	z80irq = 0;
 	// printf("    vdp read status flags %x\n", v);
@@ -206,14 +208,14 @@ vdpstatus(void)
 	return v;
 }
 
-uint8_t
+u8int
 vdphcounter(void)
 {
 	// printf("    vdp read hcounter %x\n", vdpx);
 	return vdpx;
 }
 
-uint8_t
+u8int
 vdpvcounter(void)
 {
 	// printf("    vdp read hcounter %y\n", vdpy);
@@ -225,8 +227,6 @@ vdpvcounter(void)
 void
 vdpstep(void)
 {
-	uint32_t v;
-
 	if(vdpx == 0)
 		spritesinit();
 

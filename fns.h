@@ -1,22 +1,20 @@
-#include <stdint.h>
-
-uint16_t memread(uint32_t);
-void memwrite(uint32_t, uint16_t, uint16_t);
+u16int memread(u32int);
+void memwrite(u32int, u16int, u16int);
 int z80step(void);
-uint8_t z80read(uint16_t);
-void z80write(uint16_t, uint8_t);
-uint8_t z80in(uint8_t);
-void z80out(uint8_t, uint8_t);
+u8int z80read(u16int);
+void z80write(u16int, u8int);
+u8int z80in(u8int);
+void z80out(u8int, u8int);
 void flush(void);
 void vdpmode(void);
-void vdpctrl(uint8_t);
-void vdpdata(uint8_t);
+void vdpctrl(u8int);
+void vdpdata(u8int);
 void vdpstep(void);
-uint8_t vdpstatus(void);
-uint8_t vdpdataport(void);
-uint8_t vdphcounter(void);
-uint8_t vdpvcounter(void);
-void cramwrite(uint16_t, uint8_t);
-void psginit(const uint16_t, const int);
-void psgwrite(const uint8_t);
-uint16_t psgstep();
+u8int vdpstatus(void);
+u8int vdpdataport(void);
+u8int vdphcounter(void);
+u8int vdpvcounter(void);
+void cramwrite(u16int, u8int);
+void psginit(const u16int, const int);
+void psgwrite(const u8int);
+u16int psgstep();

@@ -1,16 +1,13 @@
-#include <fcntl.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include "fns.h"
+#include <u.h>
+#include <libc.h>
+#include <thread.h>
 #include "dat.h"
+#include "fns.h"
 
-#define sysfatal(fmt, ...){printf(fmt"\n", ##__VA_ARGS__); exit(EXIT_FAILURE);}
-
-uint8_t ipage, intm, z80irq;
-uint16_t ix[2] = {0xffff, 0xffff};
-uint16_t pc, curpc;
-uint16_t sp = 0xdff0;
+u8int ipage, intm, z80irq;
+u16int ix[2] = {0xffff, 0xffff};
+u16int pc, curpc;
+u16int sp = 0xdff0;
 int halt;
 int inplast;
 
@@ -29,73 +26,73 @@ enum { rB, rC, rD, rE, rH, rL, rHL, rA, rF = rHL };
 #define DE() (s[rD] << 8 | s[rE])
 #define HL() (s[rH] << 8 | s[rL])
 
-uint8_t s[16] = {
+u8int s[16] = {
 	[rA] = 0x00, [rF] = 0x40,
 	[rB] = 0x00, [rC] = 0x00,
 	[rD] = 0x00, [rE] = 0x00,
 	[rH] = 0x00, [rL] = 0x00,
 };
 
-static uint8_t
+static u8int
 fetch8(void)
 {
 	return z80read(pc++);
 }
 
-static uint16_t
+static u16int
 fetch16(void)
 {
-	uint16_t u = z80read(pc++);
+	u16int u = z80read(pc++);
 	return u | z80read(pc++) << 8;
 }
 
 static void
-push8(uint8_t u)
+push8(u8int u)
 {
 	z80write(--sp, u);
 }
 
 static void
-push16(uint16_t u)
+push16(u16int u)
 {
 	z80write(--sp, u >> 8);
 	z80write(--sp, u);
 }
 
-static uint8_t
+static u8int
 pop8(void)
 {
 	return z80read(sp++);
 }
 
-static uint16_t
+static u16int
 pop16(void)
 {
-	uint16_t v = z80read(sp++);
+	u16int v = z80read(sp++);
 	return v | z80read(sp++) << 8;
 }
 
-static uint16_t
-read16(uint16_t n)
+static u16int
+read16(u16int n)
 {
 	return z80read(n) | z80read(n+1) << 8;
 }
 
 static void
-write16(uint16_t n, uint16_t v)
+write16(u16int n, u16int v)
 {
 	z80write(n++, v);
 	z80write(n, v >> 8);
 }
 
 static int
-parity(uint8_t v)
+parity(u8int v)
 {
 	return (((v * 0x0101010101010101ULL) & 0x8040201008040201ULL) % 0x1FF) & 1;
 }
 
 static int
-move(uint8_t dst, uint8_t src)
+move(u8int dst, u8int src)
 {
 	if(dst == rHL){
 		if(src == rHL){
@@ -114,11 +111,11 @@ move(uint8_t dst, uint8_t src)
 }
 
 static int
-alu(uint8_t op, uint8_t n)
+alu(u8int op, u8int n)
 {
-	uint8_t v4;
-	uint8_t u;
-	uint16_t v;
+	u8int v4;
+	u8int u;
+	u16int v;
 	int t;
 
 	switch(n){
@@ -161,7 +158,7 @@ alu(uint8_t op, uint8_t n)
 	case 6: v = s[rA] | u; break;
 	}
 	s[rF] = 0;
-	if((uint8_t)v == 0)
+	if((u8int)v == 0)
 		s[rF] |= FLAGZ;
 	if((v & 0x80) != 0)
 		s[rF] |= FLAGS;
@@ -196,15 +193,15 @@ alu(uint8_t op, uint8_t n)
 static int
 branch(int cc, int t)
 {
-	uint16_t v = (int8_t)fetch8();
+	u16int v = (int8_t)fetch8();
 	if(!cc)
 		return t + 7;
 	pc += v;
 	return t + 12;
 }
 
-static uint8_t
-inc(uint8_t v)
+static u8int
+inc(u8int v)
 {
 	s[rF] &= FLAGC;
 	++v;
@@ -219,8 +216,8 @@ inc(uint8_t v)
 	return v;
 }
 
-static uint8_t
-dec(uint8_t v)
+static u8int
+dec(u8int v)
 {
 	--v;
 	s[rF] = s[rF] & FLAGC | FLAGN;
@@ -236,10 +233,10 @@ dec(uint8_t v)
 }
 
 static int
-addhl(uint16_t u)
+addhl(u16int u)
 {
 	s[rF] &= ~(FLAGN|FLAGC|FLAGH);
-	uint32_t v = HL() + u;
+	u32int v = HL() + u;
 	if((v & 0x10000) != 0)
 		s[rF] |= FLAGC;
 	if((HL() & 0xfff) + (u & 0xfff) >= 0x1000)
@@ -250,16 +247,16 @@ addhl(uint16_t u)
 }
 
 static void
-adchl(uint16_t u)
+adchl(u16int u)
 {
-	uint32_t v = HL() + u + (s[rF] & FLAGC);
-	uint32_t v4 = (HL() & 0xfff) + (u & 0xfff) + (s[rF] & FLAGC);
+	u32int v = HL() + u + (s[rF] & FLAGC);
+	u32int v4 = (HL() & 0xfff) + (u & 0xfff) + (s[rF] & FLAGC);
 	s[rF] = 0;
 	if((v & 0x10000) != 0)
 		s[rF] |= FLAGC;
 	if((v4 & 0x1000) != 0)
 		s[rF] |= FLAGH;
-	if((uint16_t)v == 0)
+	if((u16int)v == 0)
 		s[rF] |= FLAGZ;
 	if((v & 0x8000) != 0)
 		s[rF] |= FLAGS;
@@ -270,16 +267,16 @@ adchl(uint16_t u)
 }
 
 static void
-sbchl(uint16_t u)
+sbchl(u16int u)
 {
-	uint32_t v = HL() + (uint16_t)~u + (~s[rF] & FLAGC);
-	uint32_t v4 = (HL() & 0xfff) + (~u & 0xfff) + (~s[rF] & FLAGC);
+	u32int v = HL() + (u16int)~u + (~s[rF] & FLAGC);
+	u32int v4 = (HL() & 0xfff) + (~u & 0xfff) + (~s[rF] & FLAGC);
 	s[rF] = FLAGN;
 	if((v & 0x10000) == 0)
 		s[rF] |= FLAGC;
 	if((v4 & 0x1000) == 0)
 		s[rF] |= FLAGH;
-	if((uint16_t)v == 0)
+	if((u16int)v == 0)
 		s[rF] |= FLAGZ;
 	if((v & 0x8000) != 0)
 		s[rF] |= FLAGS;
@@ -292,10 +289,10 @@ sbchl(uint16_t u)
 }
 
 static int
-addindex(int n, uint16_t u)
+addindex(int n, u16int u)
 {
 	s[rF] &= ~(FLAGN|FLAGC|FLAGH);
-	uint32_t v = ix[n] + u;
+	u32int v = ix[n] + u;
 	if((v & 0x10000) != 0)
 		s[rF] |= FLAGC;
 	if((ix[n] & 0xfff) + (u & 0xfff) >= 0x1000)
@@ -307,14 +304,14 @@ addindex(int n, uint16_t u)
 static int
 jump(int cc)
 {
-	uint16_t v = fetch16();
+	u16int v = fetch16();
 	if(cc)
 		pc = v;
 	return 10;
 }
 
 static int
-call(uint16_t a, int cc)
+call(u16int a, int cc)
 {
 	if(!cc)
 		return 10;
@@ -324,7 +321,7 @@ call(uint16_t a, int cc)
 }
 
 static int
-call2(uint16_t a, int cc)
+call2(u16int a, int cc)
 {
 	if(!cc)
 		return 0;
@@ -334,9 +331,9 @@ call2(uint16_t a, int cc)
 }
 
 static void
-swap(uint8_t a)
+swap(u8int a)
 {
-	uint8_t v = s[a];
+	u8int v = s[a];
 	s[a] = s[a + 8];
 	s[a + 8] = v;
 }
@@ -344,8 +341,8 @@ swap(uint8_t a)
 static int
 bits(int i)
 {
-	uint8_t op, v, n, m, c;
-	uint16_t a;
+	u8int op, v, n, m, c;
+	u16int a;
 	int t;
 
 	//SET(a, v, t);
@@ -411,8 +408,8 @@ bits(int i)
 static int
 ed(void)
 {
-	uint8_t op, v, u, l;
-	uint16_t a, n;
+	u8int op, v, u, l;
+	u16int a, n;
 
 	op = fetch8();
 	// printf("ed %.2x\n", op);
@@ -542,7 +539,7 @@ ed(void)
 	case 0x79: z80out(s[rC], s[rA]); return 12;
 	case 0xb3:
 		s[rB]--;
-		uint8_t u = z80read(HL());
+		u8int u = z80read(HL());
 		z80out(s[rC], u);
 		addhl(1);
 		if (s[rB] == 0) s[rF] |= FLAGZ; else s[rF] &= ~FLAGZ;
@@ -579,9 +576,9 @@ ed(void)
 static int
 index_(int n)
 {
-	uint16_t v;
+	u16int v;
 
-	uint8_t op = fetch8();
+	u8int op = fetch8();
 	switch(op){
 	case 0x40: case 0x41: case 0x42: case 0x43: case 0x47:
 	case 0x48: case 0x49: case 0x4a: case 0x4b: case 0x4f:
@@ -654,8 +651,8 @@ index_(int n)
 int
 z80step(void)
 {
-	uint8_t op;
-	uint16_t v, w;
+	u8int op;
+	u16int v, w;
 
 	if((z80bus & RESET) != 0){
 		printf("reset\n");
