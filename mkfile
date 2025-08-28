@@ -1,0 +1,15 @@
+</$objtype/mkfile
+
+BIN=/$objtype/bin/games
+TARG=sms
+OFILES=\
+	mem.$O\
+	vdp.$O\
+	psg.$O\
+	eui.$O\
+
+HFILES=dat.h fns.h
+
+</sys/src/cmd/mkone
+eui.$O: ../eui.c
+	$CC $CFLAGS ../eui.c
