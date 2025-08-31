@@ -671,7 +671,7 @@ z80step(void)
 		return 1;
 	}
 	if(z80irq != 0 && (intm & 0x80) != 0){
-		print("irq");
+		//print("irq");
 		push16(pc);
 		intm &= 0x3f;
 		switch(intm & 3){
@@ -887,4 +887,22 @@ z80step(void)
 	case 0xff: return call2(0x38, 1);
 	}
 	sysfatal("undefined z80 opcode %#.2x at pc=%#.4x", op, curpc);
+}
+
+void
+z80reset(void)
+{
+	curpc = pc = 0;
+	intm = 0;
+	ipage = 0;
+	sp = 0xdff0;
+
+	s[rA] = 0x00;
+	s[rF] = 0x40;
+	s[rB] = 0x00;
+	s[rC] = 0x00;
+	s[rD] = 0x00;
+	s[rE] = 0x00;
+	s[rH] = 0x00;
+	s[rL] = 0x00;
 }

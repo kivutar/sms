@@ -5,6 +5,7 @@ TARG=sms
 OFILES=\
 	z80.$O\
 	mem.$O\
+	sms.$O\
 	vdp.$O\
 	psg.$O\
 	eui.$O\

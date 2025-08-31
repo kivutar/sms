@@ -7,6 +7,8 @@
 
 #define NOISE_TAPPED 0x9
 
+static int fd;
+
 static const u8int noise_table[3] = { 0x10, 0x20, 0x40 };
 static const short vol_table[16] = {
 	8191, 6507, 5168, 4105, 3261, 2590, 2057,
@@ -95,4 +97,13 @@ psgstep()
 	cyc += cyclespersample;
 
 	return vol(0) + vol(1) + vol(2) + vol(3);
+}
+
+void
+initaudio(void)
+{
+	fd = open("/dev/audio", OWRITE);
+	if(fd < 0)
+		return;
+	//sbufp = sbuf;
 }
