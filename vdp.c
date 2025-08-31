@@ -80,7 +80,7 @@ static void
 spritesinit(void)
 {
 	u16int t1 = (reg[SPRTAB] << 7 & 0x3f00);
-	u16int t2 = t1 + 0x80;
+	// u16int t2 = t1 + 0x80;
 
 	int bufidx = 0;
 	for(int i = bufidx; i < 8; i++)
@@ -143,10 +143,10 @@ sprites(void)
 void
 vdpctrl(u8int v)
 {
-	// printf("	vdp write to control port %x\n", v);
+	// print("	vdp write to control port %x", v);
 
 	if(first){
-		// printf("first\n");
+		// print("first");
 		first = 0;
 		vdpaddr = (vdpaddr & 0xff00) | v;
 		return;
@@ -155,7 +155,7 @@ vdpctrl(u8int v)
 	vdpcode = (v >> 6) & 0x03;
 	vdpaddr = (vdpaddr & 0x00ff) | ((v & 0x3f) << 8);
 
-	// printf("vdp code and address %x %x\n", vdpcode, vdpaddr);
+	// print("vdp code and address %x %x", vdpcode, vdpaddr);
 	first = 1;
 
 	switch(vdpcode){
@@ -171,13 +171,13 @@ vdpctrl(u8int v)
 void
 vdpdata(u8int v)
 {
-	// printf("	vdp (code: %x) write to data port %x\n", vdpcode, v);
+	// print("	vdp (code: %x) write to data port %x", vdpcode, v);
 	first = 1;
 	vdpbuf = v;
 	switch(vdpcode){
 		case 0: case 1: case 2:
 			vram[vdpaddr] = v;
-			// printf("vramwrite %x %x\n", vdpaddr, v);
+			// print("vramwrite %x %x", vdpaddr, v);
 		break;
 		case 3: cramwrite(vdpaddr, v); break;
 	}
@@ -192,7 +192,7 @@ vdpdataport(void)
 	vdpbuf = vram[vdpaddr];
 	vdpaddr++;
 	vdpaddr &= 0x3fff;
-	// printf("    vdp read from data port %x\n", v);
+	// print("    vdp read from data port %x", v);
 	first = 1;
 	return v;
 }
@@ -203,7 +203,7 @@ vdpstatus(void)
 	u8int v = vdpstat | 0x1f;
 	vdpstat = 0;
 	z80irq = 0;
-	// printf("    vdp read status flags %x\n", v);
+	// print("    vdp read status flags %x", v);
 	first = 1;
 	return v;
 }
@@ -211,14 +211,14 @@ vdpstatus(void)
 u8int
 vdphcounter(void)
 {
-	// printf("    vdp read hcounter %x\n", vdpx);
+	// print("    vdp read hcounter %x", vdpx);
 	return vdpx;
 }
 
 u8int
 vdpvcounter(void)
 {
-	// printf("    vdp read hcounter %y\n", vdpy);
+	// print("    vdp read hcounter %y", vdpy);
 	if (vdpy > 0xda)
 		return vdpy - 0x06;
 	return vdpy;

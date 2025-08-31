@@ -7,7 +7,7 @@ extern u16int pc, curpc;
 
 extern u16int ram[32768];
 extern u8int *prg;
-extern u8int *rom;
+extern u8int rom[0x40000];
 extern u8int *mem;
 
 extern u8int vram[32768], vsram[40];
