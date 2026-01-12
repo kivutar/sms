@@ -46,7 +46,15 @@ planes(void)
 	if(ext224)
 		screenmap |= 0x700;
 
-	int y = vdpy + reg[VERSCR];
+	if((reg[MODE1] & 1 << 5) && vdpx < 8){
+		int c = (reg[BGCOL] & 0x0f) + 16;
+		pixeldraw(vdpx, vdpy, cramc[c]);
+		return;
+	}
+
+	int y = vdpy;
+	if(!((reg[MODE1] & 1 << 7) && vdpx >= 192))
+		y += reg[VERSCR];
 	if(ext224)
 		y &= 0xff;
 	else if(y >= 224)
