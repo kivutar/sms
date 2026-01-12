@@ -11,6 +11,10 @@ extern uint16_t ram[32768];
 extern uint8_t *prg;
 extern uint8_t *rom;
 extern uint8_t *mem;
+extern int nbank;
+extern int slotaddr[3];
+extern uint16_t ram_bank;
+extern uint8_t ram_enabled;
 
 extern uint8_t vram[32768], vsram[40];
 extern uint8_t cram[64];

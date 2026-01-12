@@ -20,3 +20,4 @@ void cramwrite(uint16_t, uint8_t);
 void psginit(const uint16_t, const int);
 void psgwrite(const uint8_t);
 uint16_t psgstep();
+void mapperinit(void);

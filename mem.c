@@ -25,7 +25,7 @@ uint16_t ram_bank;
 uint8_t ram_enabled = 0;
 
 int slotaddr[3] = {0, 0, 0};
-int nbank = 16;
+int nbank = 1;
 
 void
 cramwrite(uint16_t a, uint8_t v)
@@ -42,6 +42,16 @@ cramwrite(uint16_t a, uint8_t v)
 	// for(int i=0;i<64;i++)
 	// 	printf("%x ", cram[i]);
 	// printf("\n");
+}
+
+void
+mapperinit(void)
+{
+	slotaddr[0] = 0;
+	slotaddr[1] = 0x4000;
+	slotaddr[2] = (nbank - 1) * 0x4000;
+	ram_bank = 0;
+	ram_enabled = 0;
 }
 
 uint8_t

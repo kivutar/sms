@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stddef.h>
 #include "libretro.h"
 #include "dat.h"
 #include "fns.h"
@@ -26,13 +27,15 @@ int psgclock = 0;
 uint8_t keys[2];
 
 void
-loadrom(const uint8_t *data)
+loadrom(const uint8_t *data, size_t len)
 {
 	pic = malloc(320 * 224 * 4);
-	rom = malloc(0x40000);
-	memcpy(rom, data, 0x40000);
-	mem = malloc(0xC000+0x8000);
-	memcpy(mem, rom, 0xC000);
+	size_t alloc = len == 0 ? 0x4000 : ((len + 0x3fff) & ~0x3fff);
+	rom = calloc(1, alloc);
+	memcpy(rom, data, len);
+	nbank = alloc / 0x4000;
+	mem = calloc(1, 0xC000+0x8000);
+	mapperinit();
 	pc = 0;
 }
 
@@ -78,7 +81,7 @@ retro_load_game(const struct retro_game_info *game)
 	if (!environ_cb(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &fmt))
 		return false;
 
-	loadrom(game->data);
+	loadrom(game->data, game->size);
 	psginit(RATE, PSGCLOCK);
 	vdpmode();
 	return true;
