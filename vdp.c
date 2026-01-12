@@ -14,6 +14,8 @@ uint16_t hctr;
 static int xmax, xdisp;
 enum { ymax = 262, yvbl = 234 };
 int vdpy = ymax-1;
+static uint8_t scrollx;
+static int scrolly;
 
 void
 vdpmode(void)
@@ -52,7 +54,7 @@ planes(void)
 
 	int y = vdpy;
 	if(!((reg[MODE1] & 1 << 7) && vdpx >= 192))
-		y += reg[VERSCR];
+		y += scrolly;
 	if(ext224)
 		y &= 0xff;
 	else if(y >= 224)
@@ -60,7 +62,7 @@ planes(void)
 	int ty = y >> 3;
 	int tyoff = y & 7;
 
-	uint8_t x = vdpx - reg[HORSCR];
+	uint8_t x = vdpx - scrollx;
 	int tx = x >> 3;
 	int txoff = x & 7;
 
@@ -245,20 +247,26 @@ vdpstep(void)
 
 	if(vdpx == 0)
 		spritesinit();
+	if(vdpx == 0){
+		scrollx = reg[HORSCR];
+		if(vdpy == 0)
+			scrolly = reg[VERSCR];
+	}
 
 	if(vdpx < 320 && vdpy < disph)
 		if(vdpx < xdisp){
 			int c = (reg[BGCOL] & 0x0f) + 16;
-			pixeldraw(vdpx, vdpy, c);
+			pixeldraw(vdpx, vdpy, cramc[c]);
 			planes();
 			sprites();
 		}else
-			pixeldraw(vdpx, vdpy, 0xcccccc);
+			pixeldraw(vdpx, vdpy, cramc[(reg[BGCOL] & 0x0f) + 16]);
 	if(++vdpx >= xmax){
 		z80irq = 0;
 		vdpx = 0;
 		if(++vdpy >= ymax){
 			vdpy = 0;
+			scrolly = reg[VERSCR];
 			irq &= ~INTVBL;
 			vdpstat &= ~(STATINT | STATOVR | STATCOLL);
 			flush();
