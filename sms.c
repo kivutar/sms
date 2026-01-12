@@ -11,7 +11,7 @@ int t = 0;
 u32int r[16];
 extern u16int pc, curpc, sp;
 u32int irq;
-u8int rom[0x40000];
+u8int *rom = nil;
 u8int *mem = nil;
 int vdpclock = 0;
 int psgclock = 0;
@@ -20,15 +20,33 @@ static void
 loadrom(char *file)
 {
 	int fd;
+	long n;
+	vlong sz;
+	ulong alloc;
 
 	fd = open(file, OREAD);
 	if(fd < 0)
 		sysfatal("open: %r");
 
-	if(readn(fd, rom, 0x40000) < 0x40000)
+	sz = seek(fd, 0, 2);
+	if(sz <= 0 || sz > 4*1024*1024)
+		sysfatal("invalid file size");
+	seek(fd, 0, 0);
+
+	alloc = (sz + 0x3fff) & ~0x3fff;
+	rom = mallocz(alloc, 1);
+	if(rom == nil)
+		sysfatal("mallocz: %r");
+
+	n = readn(fd, rom, sz);
+	if(n < sz)
 		sysfatal("read: %r");
-	mem = malloc(0xC000+0x8000);
-	memcpy(mem, rom, 0xC000);
+
+	nbank = alloc / 0x4000;
+	mem = mallocz(0xC000+0x8000, 1);
+	if(mem == nil)
+		sysfatal("mallocz: %r");
+	mapperinit();
 	pc = 0;
 
 	close(fd);
