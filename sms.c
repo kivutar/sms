@@ -93,7 +93,7 @@ threadmain(int argc, char **argv)
 	regkey("a", 'c', 1<<4);
 	regkey("b", 'x', 1<<5);
 	regkey("start", '\n', 1<<6);
-	regkey("up", Kup, 0x0);
+	regkey("up", Kup, 1<<0);
 	regkey("down", Kdown, 1<<1);
 	regkey("left", Kleft, 1<<2);
 	regkey("right", Kright, 1<<3);
