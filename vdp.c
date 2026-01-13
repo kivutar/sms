@@ -64,7 +64,8 @@ planes(void)
 	int ty = y >> 3;
 	int tyoff = y & 7;
 
-	u8int x = vdpx - scrollx;
+	u8int hscr = ((reg[MODE1] & 1 << 6) && vdpy < 16) ? 0 : scrollx;
+	u8int x = vdpx - hscr;
 	int tx = x >> 3;
 	int txoff = x & 7;
 
