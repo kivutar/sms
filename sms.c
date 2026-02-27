@@ -89,7 +89,7 @@ threadmain(int argc, char **argv)
 	if(argc < 1)
 		usage();
 	loadrom(*argv);
-	initemu(320, 224, 4, XRGB32, 1, nil);
+	initemu(256, 224, 4, XRGB32, 1, nil);
 	regkey("a", 'c', 1<<4);
 	regkey("b", 'x', 1<<5);
 	regkey("start", '\n', 1<<6);

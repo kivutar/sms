@@ -13,7 +13,7 @@ u8int vdpbuf;
 int vdpx = 0, vdpyy, frame, intla;
 int first = 1;
 u16int hctr;
-static int xmax, xdisp;
+static int xmax, xdisp, ydisp;
 enum { ymax = 262, yvbl = 234 };
 int vdpy = ymax-1;
 static u8int scrollx;
@@ -24,6 +24,7 @@ vdpmode(void)
 {
 	xmax = 320;
 	xdisp = 256;
+	ydisp = 224;
 }
 
 static void
@@ -32,7 +33,9 @@ pixeldraw(int x, int y, u32int v)
 	u32int *p;
 	union { u32int l; u8int b[4]; } u;
 
-	p = (u32int *)pic + (x + y * 320);
+	if(x < 0 || x >= xdisp || y < 0 || y >= ydisp)
+		return;
+	p = (u32int *)pic + (x + y * xdisp);
 	u.b[0] = v >> 16;
 	u.b[1] = v >> 8;
 	u.b[2] = v;
@@ -253,14 +256,15 @@ vdpstep(void)
 			scrolly = reg[VERSCR];
 	}
 
-	if(vdpx < 320 && vdpy < disph)
-		if(vdpx < xdisp){
+	if(vdpx < xdisp && vdpy < ydisp){
+		if(vdpy < disph){
 			int c = (reg[BGCOL] & 0x0f) + 16;
 			pixeldraw(vdpx, vdpy, cramc[c]);
 			planes();
 			sprites();
 		}else
-			pixeldraw(vdpx, vdpy, cramc[(reg[BGCOL] & 0x0f) + 16]);
+			pixeldraw(vdpx, vdpy, 0);
+	}
 	if(++vdpx >= xmax){
 		z80irq = 0;
 		vdpx = 0;
