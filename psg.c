@@ -58,14 +58,14 @@ parity(u16int v)
 	return v;
 }
 
-static inline u16int
+static inline s16int
 vol(u8int chn)
 {
 	return (flipflop[chn] ? 1 : -1) * vol_table[attn[chn]];
 }
 
 u16int
-psgstep()
+psgstep(void)
 {
 	while(cyc > 0){
 		for(u8int i = 0; i < 4; i++){
@@ -91,6 +91,21 @@ psgstep()
 	cyc += cyclespersample;
 
 	return vol(0) + vol(1) + vol(2) + vol(3);
+}
+
+void
+audiosample(void)
+{
+	s16int v;
+
+	if(sbufp == nil)
+		return;
+
+	v = (s16int)psgstep();
+	if(sbufp < sbuf + nelem(sbuf) - 1){
+		*sbufp++ = v;
+		*sbufp++ = v;
+	}
 }
 
 int

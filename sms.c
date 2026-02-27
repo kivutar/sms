@@ -103,10 +103,15 @@ threadmain(int argc, char **argv)
 		process_inputs();
 		t = z80step();
 		vdpclock -= t * Z80DIV;
+		psgclock += t * Z80DIV;
 
 		while(vdpclock < 0){
 			vdpstep();
 			vdpclock += 8;
+		}
+		while(psgclock >= SAMPDIV){
+			audiosample();
+			psgclock -= SAMPDIV;
 		}
 	}
 }
