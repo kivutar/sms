@@ -36,7 +36,7 @@ cramwrite(uint16_t a, uint8_t v)
 	uint8_t g = (v & 0x0c) << 4;
 	uint8_t b = (v & 0x30) << 2;
 
-	cramc[a & 0x1f] = (b << 16) | (g << 8) | r;
+	cramc[a & 0x1f] = (r << 16) | (g << 8) | b;
 
 	// printf("cramwrite %x %x\n", a, v);
 	// for(int i=0;i<64;i++)

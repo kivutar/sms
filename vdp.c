@@ -27,15 +27,7 @@ vdpmode(void)
 static void
 pixeldraw(int x, int y, uint32_t v)
 {
-	uint32_t *p;
-	union { uint32_t l; uint8_t b[4]; } u;
-
-	p = (uint32_t *)pic + (x + y * 320);
-	u.b[0] = v >> 16;
-	u.b[1] = v >> 8;
-	u.b[2] = v;
-	u.b[3] = 0;
-	*p = u.l;
+	((uint32_t *)pic)[x + y * 320] = v;
 }
 
 static void
@@ -243,7 +235,6 @@ vdpvcounter(void)
 void
 vdpstep(void)
 {
-	uint32_t v;
 	int disph = ((reg[MODE1] & 0x06) == 0x06) && ((reg[MODE2] & 0x18) == 0x10) ? 224 : 192;
 
 	if(vdpx == 0)
@@ -254,14 +245,10 @@ vdpstep(void)
 			scrolly = reg[VERSCR];
 	}
 
-	if(vdpx < 320 && vdpy < disph)
-		if(vdpx < xdisp){
-			int c = (reg[BGCOL] & 0x0f) + 16;
-			pixeldraw(vdpx, vdpy, cramc[c]);
-			planes();
-			if(vdpx == xdisp - 1) sprites();
-		}else
-			pixeldraw(vdpx, vdpy, cramc[(reg[BGCOL] & 0x0f) + 16]);
+	if(vdpx < xdisp && vdpy < disph){
+		planes();
+		if(vdpx == xdisp - 1) sprites();
+	}
 	if(++vdpx >= xmax){
 		z80irq = 0;
 		vdpx = 0;
