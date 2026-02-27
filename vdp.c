@@ -259,7 +259,7 @@ vdpstep(void)
 			int c = (reg[BGCOL] & 0x0f) + 16;
 			pixeldraw(vdpx, vdpy, cramc[c]);
 			planes();
-			sprites();
+			if(vdpx == xdisp - 1) sprites();
 		}else
 			pixeldraw(vdpx, vdpy, cramc[(reg[BGCOL] & 0x0f) + 16]);
 	if(++vdpx >= xmax){
