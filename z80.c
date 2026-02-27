@@ -412,7 +412,7 @@ ed(void)
 	u16int a, n;
 
 	op = fetch8();
-	// printf("ed %.2x\n", op);
+	// print("ed %.2x", op);
 	switch(op){
 	case 0xa0: case 0xa1: case 0xa8: case 0xa9:
 	case 0xb0: case 0xb1: case 0xb8: case 0xb9:

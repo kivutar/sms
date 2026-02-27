@@ -13,7 +13,6 @@ extern u16int pc, curpc, sp;
 u32int irq;
 u8int rom[0x40000];
 u8int *mem = nil;
-u8int *pic = nil;
 int vdpclock = 0;
 int psgclock = 0;
 
@@ -32,9 +31,6 @@ loadrom(char *file)
 	memcpy(mem, rom, 0xC000);
 	pc = 0;
 
-	psginit(RATE, PSGCLOCK);
-	vdpmode();
-
 	close(fd);
 }
 
@@ -51,7 +47,7 @@ process_inputs(void)
 	u16int v1, v2;
 
 	v1 = ~(keys & 0xffff);
-	v2 = ~(keys2 & 0xffff);
+	v2 = 0; //~(keys2 & 0xffff);
 
 	portDC = (v1 & 0x3f) + ((v2 << 6) & 0xc0);
 	portDD = ((v2 >> 2) & 0x0f) | 0xf0;
@@ -64,7 +60,7 @@ threadmain(int argc, char **argv)
 
 	ARGBEGIN{
 	case 'a':
-		initaudio();
+		psginit(RATE, PSGCLOCK);
 		break;
 	case 'x':
 		fixscale = strtol(EARGF(usage()), nil, 0);
@@ -85,7 +81,6 @@ threadmain(int argc, char **argv)
 	regkey("right", Kright, 1<<3);
 	z80reset();
 	vdpmode();
-	//ymreset();
 	for(;;){
 		process_inputs();
 		t = z80step();
@@ -103,5 +98,5 @@ flush(void)
 {
 	flushmouse(1);
 	flushscreen();
-	//flushaudio(audioout);
+	flushaudio(audioout);
 }

@@ -58,8 +58,8 @@ z80read(u16int a)
 		if (ram_enabled)
 			return ram[(a - 0x8000) + ram_bank];
 		else{
-			// printf("== page 2 %x %x %x\n", a, (a - 0x8000) + slotaddr[2], slotaddr[2]);
-			// printf("== rom[(a - 0x8000) + slotaddr[2]] %x\n", rom[(a - 0x8000) + slotaddr[2]]);
+			// print("== page 2 %x %x %x\n", a, (a - 0x8000) + slotaddr[2], slotaddr[2]);
+			// print("== rom[(a - 0x8000) + slotaddr[2]] %x\n", rom[(a - 0x8000) + slotaddr[2]]);
 			return rom[(a - 0x8000) + slotaddr[2]];
 		}
 	}else
@@ -69,7 +69,7 @@ z80read(u16int a)
 void
 z80write(u16int a, u8int v)
 {
-	// printf("z80write %x %x\n", a, v);
+	// print("z80write %x %x\n", a, v);
 	if (a < 0x8000)
 		print("wrong z80write page 0 or 1 %x %x", a, v);
 	else if (a < 0xC000)
@@ -84,7 +84,7 @@ z80write(u16int a, u8int v)
 	}
 	else
 	{
-		// printf("z80write > 0xE000 %x %x\n", a, v);
+		// print("z80write > 0xE000 %x %x", a, v);
 		mem[a] = v;
 		mem[a - 0x2000]  = v;
 
@@ -92,20 +92,20 @@ z80write(u16int a, u8int v)
 		{
 			case 0xFFFC:
 				ram_bank = (v & (1 << 2)) != 0 ? 0x4000 : 0;
-				// printf("RAM bank %x\n", ram_bank);
+				// print("RAM bank %x", ram_bank);
 				ram_enabled = (v & (1 << 3)) != 0 ? 1 : 0;
-				// printf("RAM enabled %x\n", ram_enabled);
+				// print("RAM enabled %x", ram_enabled);
 				break;
 			case 0xFFFD:
-				// printf("Switch mapper slot 0 to %d\n", (v & nbank-1));
+				// print("Switch mapper slot 0 to %d", (v & nbank-1));
 				slotaddr[0] = (v & nbank-1) * 0x4000;
 				break;
 			case 0xFFFE:
-				// printf("Switch mapper slot 1 to %d\n", (v & nbank-1));
+				// print("switch mapper slot 1 to %d", (v & nbank-1));
 				slotaddr[1] = (v & nbank-1) * 0x4000;
 				break;
 			case 0xFFFF:
-				// printf("Switch mapper slot 2 to %d\n", (v & nbank-1));
+				// print("switch mapper slot 2 to %d", (v & nbank-1));
 				slotaddr[2] = (v & nbank-1) * 0x4000;
 				break;
 		}

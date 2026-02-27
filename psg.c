@@ -8,6 +8,7 @@
 #define NOISE_TAPPED 0x9
 
 static int fd;
+static short sbuf[2 * 2000], *sbufp;
 
 static const u8int noise_table[3] = { 0x10, 0x20, 0x40 };
 static const short vol_table[16] = {
@@ -24,13 +25,6 @@ static int flipflop[4];
 static u16int noise;
 static u8int curr_reg;
 static u8int curr_type;
-
-void
-psginit(const u16int rate, const int clockspd)
-{
-	cyclespersample = (double)clockspd / (double)PSGDIV/ (double)rate;
-	cyc = cyclespersample;
-}
 
 void
 psgwrite(const u8int data)
@@ -99,11 +93,32 @@ psgstep()
 	return vol(0) + vol(1) + vol(2) + vol(3);
 }
 
-void
-initaudio(void)
+int
+audioout(void)
 {
+	int rc;
+
+	if(sbufp == nil)
+		return -1;
+	if(sbufp == sbuf)
+		return 0;
+	rc = warp10 ? (sbufp - sbuf) * 2 : write(fd, sbuf, (sbufp - sbuf) * 2);
+	if(rc > 0)
+		sbufp -= (rc+1)/2;
+	if(sbufp < sbuf)
+		sbufp = sbuf;
+	return 0;
+}
+
+void
+psginit(const u16int rate, const int clockspd)
+{
+	cyclespersample = (double)clockspd / (double)PSGDIV/ (double)rate;
+	cyc = cyclespersample;
+
 	fd = open("/dev/audio", OWRITE);
 	if(fd < 0)
 		return;
-	//sbufp = sbuf;
+
+	sbufp = sbuf;
 }

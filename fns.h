@@ -16,7 +16,7 @@ u8int vdpdataport(void);
 u8int vdphcounter(void);
 u8int vdpvcounter(void);
 void cramwrite(u16int, u8int);
-void initaudio(void);
+int audioout(void);
 void psginit(const u16int, const int);
 void psgwrite(const u8int);
 u16int psgstep();
