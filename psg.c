@@ -5,8 +5,6 @@
 #include "dat.h"
 #include "fns.h"
 
-#define NOISE_TAPPED 0x9
-
 static int fd;
 static short sbuf[2 * 2000], *sbufp;
 
@@ -29,7 +27,9 @@ static u8int curr_type;
 void
 psgwrite(const u8int data)
 {
-	int first = data & 128;
+	int first;
+
+	first = data & 128;
 	if(first){
 		curr_reg = (data >> 5) & 3;
 		curr_type = (data >> 4) & 1;
@@ -79,7 +79,7 @@ psgstep(void)
 					u8int fb = (freqreg[3] >> 2) & 1;
 					countreg[3] = nf == 3 ? freqreg[2] : (0x10 << nf);
 
-					noise = (noise >> 1) | ((fb ? parity(noise & NOISE_TAPPED) : noise & 1) << 15);
+					noise = (noise >> 1) | ((fb ? parity(noise & 0x9) : noise & 1) << 15);
 					flipflop[3] = (noise & 1);
 				}
 			}

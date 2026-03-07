@@ -3,7 +3,7 @@ extern u32int irq;
 extern u8int reg[16];
 
 extern u8int z80bus, z80irq;
-extern u16int pc, curpc;
+extern u16int spc, scurpc;
 
 extern u16int ram[32768];
 extern u8int *prg;

@@ -121,9 +121,11 @@ spritesinit(void)
 static void
 sprites(void)
 {
-	u16int t1 = (reg[SPRTAB] << 7 & 0x3f00);
-	u16int t2 = t1 + 0x80;
-	u16int t3 = (reg[SPRADDR] << 11) & 0x2000;
+	u16int t1, t2, t3;
+
+	t1 = (reg[SPRTAB] << 7 & 0x3f00);
+	t2 = t1 + 0x80;
+	t3 = (reg[SPRADDR] << 11) & 0x2000;
 
 	for(int i = 7; i >= 0; i--){
 		if(sprlst[i] < 0) continue;
@@ -153,10 +155,7 @@ sprites(void)
 void
 vdpctrl(u8int v)
 {
-	// print("	vdp write to control port %x", v);
-
 	if(first){
-		// print("first");
 		first = 0;
 		vdpaddr = (vdpaddr & 0xff00) | v;
 		return;
@@ -165,7 +164,6 @@ vdpctrl(u8int v)
 	vdpcode = (v >> 6) & 0x03;
 	vdpaddr = (vdpaddr & 0x00ff) | ((v & 0x3f) << 8);
 
-	// print("vdp code and address %x %x", vdpcode, vdpaddr);
 	first = 1;
 
 	switch(vdpcode){
@@ -181,13 +179,11 @@ vdpctrl(u8int v)
 void
 vdpdata(u8int v)
 {
-	// print("	vdp (code: %x) write to data port %x", vdpcode, v);
 	first = 1;
 	vdpbuf = v;
 	switch(vdpcode){
 		case 0: case 1: case 2:
 			vram[vdpaddr] = v;
-			// print("vramwrite %x %x", vdpaddr, v);
 		break;
 		case 3: cramwrite(vdpaddr, v); break;
 	}
@@ -198,11 +194,12 @@ vdpdata(u8int v)
 u8int
 vdpdataport(void)
 {
-	u8int v = vdpbuf;
+	u8int v;
+
+	v = vdpbuf;
 	vdpbuf = vram[vdpaddr];
 	vdpaddr++;
 	vdpaddr &= 0x3fff;
-	// print("    vdp read from data port %x", v);
 	first = 1;
 	return v;
 }
@@ -210,10 +207,11 @@ vdpdataport(void)
 u8int
 vdpstatus(void)
 {
-	u8int v = vdpstat | 0x1f;
+	u8int v;
+
+	v = vdpstat | 0x1f;
 	vdpstat = 0;
 	z80irq = 0;
-	// print("    vdp read status flags %x", v);
 	first = 1;
 	return v;
 }
@@ -221,14 +219,12 @@ vdpstatus(void)
 u8int
 vdphcounter(void)
 {
-	// print("    vdp read hcounter %x", vdpx);
 	return vdpx;
 }
 
 u8int
 vdpvcounter(void)
 {
-	// print("    vdp read hcounter %y", vdpy);
 	if (vdpy > 0xda)
 		return vdpy - 0x06;
 	return vdpy;
@@ -245,7 +241,6 @@ vdpstep(void)
 		if(vdpy == 0)
 			scrolly = reg[VERSCR];
 	}
-
 	if(vdpx < xdisp && vdpy < disph){
 		planes();
 		if(vdpx == xdisp - 1) sprites();

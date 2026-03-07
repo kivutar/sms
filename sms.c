@@ -9,7 +9,6 @@
 
 int t = 0;
 u32int r[16];
-extern u16int pc, curpc, sp;
 u32int irq;
 u8int *rom = nil;
 u8int *mem = nil;
@@ -47,7 +46,7 @@ loadrom(char *file)
 	if(mem == nil)
 		sysfatal("mallocz: %r");
 	mapperinit();
-	pc = 0;
+	spc = 0;
 
 	close(fd);
 }
