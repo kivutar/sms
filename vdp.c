@@ -13,18 +13,28 @@ u8int vdpbuf;
 int vdpx = 0, vdpyy, frame, intla;
 int first = 1;
 u16int hctr;
-static int xmax, xdisp, ydisp;
-enum { ymax = 262, yvbl = 234 };
+static int xmax, xdisp;
+enum { ymax = 262 };
 int vdpy = ymax-1;
 static u8int scrollx;
 static int scrolly;
+
+static void
+irqupdate(void)
+{
+	z80irq = 0;
+	if((irq & INTHOR) != 0 && (reg[MODE1] & IE1) != 0)
+		z80irq = 1;
+	if((irq & INTVBL) != 0 && (reg[MODE2] & IE0) != 0)
+		z80irq = 1;
+}
 
 void
 vdpmode(void)
 {
 	xmax = 320;
 	xdisp = 256;
-	ydisp = 224;
+	hctr = reg[HORCTR];
 }
 
 static void
@@ -172,7 +182,14 @@ vdpctrl(u8int v)
 			vdpaddr++;
 			vdpaddr &= 0x3fff;
 			break;
-		case 2: reg[v & 0x0f] = (vdpaddr & 0x00ff); break;
+		case 2:
+			reg[v & 0x0f] = (vdpaddr & 0x00ff);
+			if((v & 0x0f) == MODE1 && (reg[MODE1] & IE1) == 0)
+				irq &= ~INTHOR;
+			if((v & 0x0f) == MODE2 && (reg[MODE2] & IE0) == 0)
+				irq &= ~INTVBL;
+			irqupdate();
+			break;
 	}
 }
 
@@ -211,7 +228,8 @@ vdpstatus(void)
 
 	v = vdpstat | 0x1f;
 	vdpstat = 0;
-	z80irq = 0;
+	irq = 0;
+	irqupdate();
 	first = 1;
 	return v;
 }
@@ -225,7 +243,9 @@ vdphcounter(void)
 u8int
 vdpvcounter(void)
 {
-	if (vdpy > 0xda)
+	int disph = ((reg[MODE1] & 0x06) == 0x06) && ((reg[MODE2] & 0x18) == 0x10) ? 224 : 192;
+	int wrap = disph == 224 ? 0xea : 0xda;
+	if (vdpy > wrap)
 		return vdpy - 0x06;
 	return vdpy;
 }
@@ -246,31 +266,27 @@ vdpstep(void)
 		if(vdpx == xdisp - 1) sprites();
 	}
 	if(++vdpx >= xmax){
-		z80irq = 0;
 		vdpx = 0;
 		if(++vdpy >= ymax){
 			vdpy = 0;
 			scrolly = reg[VERSCR];
-			irq &= ~INTVBL;
-			vdpstat &= ~(STATINT | STATOVR | STATCOLL);
 			flush();
 		}
 		if(intla)
 			vdpyy = vdpy << 1 | frame;
-		if(vdpy == 0 || vdpy > disph)
-			hctr = reg[HORCTR];
-		else
+		if(vdpy <= disph){
 			if(hctr-- == 0){
-				if((reg[MODE1] & IE1) != 0)
-					irq |= INTHOR;
+				irq |= INTHOR;
+				irqupdate();
 				hctr = reg[HORCTR];
 			}
-		if(vdpy == yvbl){
+		}else
+			hctr = reg[HORCTR];
+		if(vdpy == disph + 1){
 			vdpstat |= STATINT;
 			frame ^= 1;
-			z80irq = 1;
-			if((reg[MODE2] & IE0) != 0)
-				irq |= INTVBL;
+			irq |= INTVBL;
+			irqupdate();
+		}
 		}
 	}
-}

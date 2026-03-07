@@ -5,6 +5,7 @@
 #include "fns.h"
 
 u8int ipage, intm, z80irq;
+static u8int afterei;
 u16int ix[2];
 u16int spc, scurpc;
 u16int sp = 0xdff0;
@@ -781,6 +782,8 @@ z80step(void)
 		scurpc = spc = 0;
 		intm = 0;
 		ipage = 0;
+		afterei = 0;
+		halt = 0;
 		return 1;
 	}
 	if((z80bus & BUSACK) != 0){
@@ -792,17 +795,23 @@ z80step(void)
 		z80bus |= BUSACK;
 		return 1;
 	}
-	if(z80irq != 0 && (intm & 0x80) != 0){
+	u8int skipirq = afterei;
+	if(skipirq)
+		afterei = 0;
+	if(z80irq != 0 && (intm & 0x80) != 0 && !skipirq){
+		halt = 0;
 		push16(spc);
 		intm &= 0x3f;
 		switch(intm & 3){
 		case 1:
 			spc = 0x38;
-			return 2;
+			return 13;
 		default:
 			sysfatal("z80 interrupt in mode %d", intm & 3);
 		}
 	}
+	if(halt)
+		return 4;
 	scurpc = spc;
 	if(0)
 		print("%x AF %.2x%.2x BC %.2x%.2x DE %.2x%.2x HL %.2x%.2x IX %.4x IY %.4x\n", scurpc, s[rA], s[rF], s[rB], s[rC], s[rD], s[rE], s[rH], s[rL], ix[0], ix[1]);
@@ -942,7 +951,7 @@ z80step(void)
 		s[rH] = z80read(sp + 1);
 		write16(sp, v);
 		return 19;
-	case 0xf3: intm &= 0x3f; return 4;
+	case 0xf3: intm &= 0x3f; afterei = 0; return 4;
 	case 0xc4: return call(fetch16(), (s[rF] & FLAGZ) == 0);
 	case 0xd4: return call(fetch16(), (s[rF] & FLAGC) == 0);
 	case 0xe4: return call(fetch16(), (s[rF] & FLAGV) == 0);
@@ -989,7 +998,7 @@ z80step(void)
 		s[rH] = v >> 8;
 		s[rL] = v;
 		return 4;
-	case 0xfb: intm |= 0xc0; return 4;
+	case 0xfb: intm |= 0xc0; afterei = 1; return 4;
 	case 0xcc: return call(fetch16(), (s[rF] & FLAGZ) != 0);
 	case 0xdc: return call(fetch16(), (s[rF] & FLAGC) != 0);
 	case 0xec: return call(fetch16(), (s[rF] & FLAGV) != 0);
@@ -1016,7 +1025,10 @@ z80reset(void)
 	scurpc = spc = 0;
 	intm = 0;
 	ipage = 0;
+	afterei = 0;
 	sp = 0xdff0;
+	halt = 0;
+	inplast = 0;
 
 	s[rA] = 0x00;
 	s[rF] = 0x40;
