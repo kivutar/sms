@@ -428,6 +428,10 @@ rrd_rld(uint8_t op)
 		s[rF] |= FLAGS;
 	if(!parity(s[rA]))
 		s[rF] |= FLAGV;
+	if((s[rA] & 0x08) != 0)
+		s[rF] |= FLAGX;
+	if((s[rA] & 0x20) != 0)
+		s[rF] |= FLAGY;
 	return 18;
 }
 
