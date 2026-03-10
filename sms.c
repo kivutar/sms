@@ -99,6 +99,10 @@ threadmain(int argc, char **argv)
 	z80reset();
 	vdpmode();
 	for(;;){
+		if(paused){
+			qlock(&pauselock);
+			qunlock(&pauselock);
+		}
 		process_inputs();
 		t = z80step();
 		vdpclock -= t * Z80DIV;
