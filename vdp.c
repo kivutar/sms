@@ -32,7 +32,7 @@ irqupdate(void)
 void
 vdpmode(void)
 {
-	xmax = 320;
+	xmax = 342;
 	xdisp = 256;
 	hctr = reg[HORCTR];
 }
