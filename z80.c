@@ -8,6 +8,7 @@
 #define sysfatal(fmt, ...){printf(fmt"\n", ##__VA_ARGS__); exit(EXIT_FAILURE);}
 
 uint8_t ipage, intm, z80irq;
+static uint8_t afterei;
 uint16_t ix[2] = {0xffff, 0xffff};
 uint16_t pc, curpc;
 uint16_t sp = 0xdff0;
@@ -774,6 +775,8 @@ z80step(void)
 		curpc = pc = 0;
 		intm = 0;
 		ipage = 0;
+		afterei = 0;
+		halt = 0;
 		return 1;
 	}
 	if((z80bus & BUSACK) != 0){
@@ -787,18 +790,24 @@ z80step(void)
 		z80bus |= BUSACK;
 		return 1;
 	}
-	if(z80irq != 0 && (intm & 0x80) != 0){
+	uint8_t skipirq = afterei;
+	if(skipirq)
+		afterei = 0;
+	if(z80irq != 0 && (intm & 0x80) != 0 && !skipirq){
 		//printf("irq\n");
+		halt = 0;
 		push16(pc);
 		intm &= 0x3f;
 		switch(intm & 3){
 		case 1:
 			pc = 0x38;
-			return 2;
+			return 13;
 		default:
 			sysfatal("z80 interrupt in mode %d", intm & 3);
 		}
 	}
+	if(halt)
+		return 4;
 	curpc = pc;
 	// printf("%x AF %.2x%.2x BC %.2x%.2x DE %.2x%.2x HL %.2x%.2x IX %.4x IY %.4x\n", curpc, s[rA], s[rF], s[rB], s[rC], s[rD], s[rE], s[rH], s[rL], ix[0], ix[1]);
 	op = fetch8();
@@ -938,7 +947,7 @@ z80step(void)
 		s[rH] = z80read(sp + 1);
 		write16(sp, v);
 		return 19;
-	case 0xf3: intm &= 0x3f; return 4;
+	case 0xf3: intm &= 0x3f; afterei = 0; return 4;
 	case 0xc4: return call(fetch16(), (s[rF] & FLAGZ) == 0);
 	case 0xd4: return call(fetch16(), (s[rF] & FLAGC) == 0);
 	case 0xe4: return call(fetch16(), (s[rF] & FLAGV) == 0);
@@ -985,7 +994,7 @@ z80step(void)
 		s[rH] = v >> 8;
 		s[rL] = v;
 		return 4;
-	case 0xfb: intm |= 0xc0; return 4;
+	case 0xfb: intm |= 0xc0; afterei = 1; return 4;
 	case 0xcc: return call(fetch16(), (s[rF] & FLAGZ) != 0);
 	case 0xdc: return call(fetch16(), (s[rF] & FLAGC) != 0);
 	case 0xec: return call(fetch16(), (s[rF] & FLAGV) != 0);

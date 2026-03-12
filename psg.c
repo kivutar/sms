@@ -1,11 +1,11 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 #include "dat.h"
 
 #define NOISE_TAPPED 0x9
 
-static const uint8_t noise_table[3] = { 0x10, 0x20, 0x40 };
 static const short vol_table[16] = {
 	8191, 6507, 5168, 4105, 3261, 2590, 2057,
 	1642, 1298, 1031, 819, 650, 516, 410, 326, 0
@@ -18,14 +18,31 @@ static uint16_t countreg[4];
 static uint8_t attn[4];
 static bool flipflop[4];
 static uint16_t noise;
+static bool noiseout;
+static bool noiseflip;
 static uint8_t curr_reg;
 static uint8_t curr_type;
+
+static void
+psgreset(void)
+{
+	memset(freqreg, 0, sizeof(freqreg));
+	memset(countreg, 0, sizeof(countreg));
+	memset(attn, 0x0f, sizeof(attn));
+	memset(flipflop, 0, sizeof(flipflop));
+	noise = 0x8000;
+	noiseout = false;
+	noiseflip = false;
+	curr_reg = 0;
+	curr_type = 0;
+}
 
 void
 psginit(const uint16_t rate, const int clockspd)
 {
 	cyclespersample = (double)clockspd / (double)PSGDIV/ (double)rate;
 	cycles = cyclespersample;
+	psgreset();
 }
 
 void
@@ -39,14 +56,15 @@ psgwrite(const uint8_t data)
 
 	if(curr_type){
 		attn[curr_reg] = data & 0x0F;
-	}else if(first && curr_reg == 3){
+	}else if(curr_reg == 3){
 		freqreg[3] = data & 7;
 		noise = 0x8000;
-	}
-	else if(first)
+		noiseout = false;
+		noiseflip = false;
+	}else if(first)
 		freqreg[curr_reg] = (freqreg[curr_reg] & 0x3F0) | (data & 0x0F);
 	else
-		countreg[curr_reg] = freqreg[curr_reg] = (freqreg[curr_reg] & 0x0F) | ((data & 0x3F) << 4);
+		freqreg[curr_reg] = (freqreg[curr_reg] & 0x0F) | ((data & 0x3F) << 4);
 }
 
 static inline uint16_t
@@ -60,33 +78,46 @@ parity(uint16_t v)
 	return v;
 }
 
-static inline uint16_t
+static inline int16_t
 vol(uint8_t chn)
 {
-	return (flipflop[chn] ? 1 : -1) * vol_table[attn[chn]];
+	bool on = chn == 3 ? noiseout : flipflop[chn];
+	return (on ? 1 : -1) * vol_table[attn[chn]];
+}
+
+static inline void
+toneclock(uint8_t chn)
+{
+	if(countreg[chn] == 0 || --countreg[chn] == 0){
+		countreg[chn] = freqreg[chn];
+		flipflop[chn] = !flipflop[chn];
+	}
+}
+
+static inline void
+noiseclock(void)
+{
+	uint8_t nf = freqreg[3] & 3;
+	uint8_t fb = (freqreg[3] >> 2) & 1;
+
+	if(countreg[3] == 0 || --countreg[3] == 0){
+		countreg[3] = nf == 3 ? freqreg[2] : (0x10 << nf);
+		noiseflip = !noiseflip;
+		if(noiseflip){
+			noiseout = noise & 1;
+			noise = (noise >> 1) | ((fb ? parity(noise & NOISE_TAPPED) : noise & 1) << 15);
+		}
+	}
 }
 
 int16_t
-psgstep()
+psgstep(void)
 {
 	while(cycles > 0){
-		for(uint8_t i = 0; i < 4; i++){
-			countreg[i]--;
-			if(!countreg[i]){
-				if(i < 3){
-					countreg[i] = freqreg[i];
-					flipflop[i] = !flipflop[i];
-				}else{
-					uint8_t nf = freqreg[3] & 3;
-					uint8_t fb = (freqreg[3] >> 2) & 1;
-					countreg[3] = nf == 3 ? freqreg[2] : (0x10 << nf);
-
-					noise = (noise >> 1) | ((fb ? parity(noise & NOISE_TAPPED) : noise & 1) << 15);
-					flipflop[3] = (noise & 1);
-				}
-			}
-		}
-
+		toneclock(0);
+		toneclock(1);
+		toneclock(2);
+		noiseclock();
 		cycles--;
 	}
 

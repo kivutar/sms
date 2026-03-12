@@ -19,5 +19,5 @@ uint8_t vdpvcounter(void);
 void cramwrite(uint16_t, uint8_t);
 void psginit(const uint16_t, const int);
 void psgwrite(const uint8_t);
-uint16_t psgstep();
+int16_t psgstep(void);
 void mapperinit(void);

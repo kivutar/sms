@@ -29,7 +29,7 @@ uint8_t keys[2];
 void
 loadrom(const uint8_t *data, size_t len)
 {
-	pic = malloc(320 * 224 * 4);
+	pic = calloc(256 * 224, sizeof(uint32_t));
 	size_t alloc = len == 0 ? 0x4000 : ((len + 0x3fff) & ~0x3fff);
 	rom = calloc(1, alloc);
 	memcpy(rom, data, len);
@@ -60,9 +60,9 @@ retro_get_system_av_info(struct retro_system_av_info *info)
 	info->timing.fps = 60.0;
 	info->timing.sample_rate = RATE;
 
-	info->geometry.base_width = 320;
+	info->geometry.base_width = 256;
 	info->geometry.base_height = 224;
-	info->geometry.max_width = 320;
+	info->geometry.max_width = 256;
 	info->geometry.max_height = 224;
 	info->geometry.aspect_ratio = 4.0 / 3.0;
 }
@@ -148,7 +148,7 @@ retro_run(void)
 		}
 	}
 
-	video_cb(pic, 256, 192, 320*4);
+	video_cb(pic, 256, 224, 256 * 4);
 
 	for(int i = 0; i < 736; i++){
 		int16_t frame = psgstep();
