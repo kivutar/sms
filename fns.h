@@ -5,6 +5,7 @@ u8int z80read(u16int);
 void z80write(u16int, u8int);
 u8int z80in(u8int);
 void z80out(u8int, u8int);
+void z80nmi(void);
 void z80reset(void);
 void flush(void);
 void vdpmode(void);

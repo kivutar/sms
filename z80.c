@@ -6,6 +6,7 @@
 
 u8int ipage, intm, z80irq;
 static u8int afterei;
+static u8int nmipend;
 u16int ix[2];
 u16int spc, scurpc;
 u16int sp = 0xdff0;
@@ -346,6 +347,14 @@ call2(u16int a, int cc)
 	return 11;
 }
 
+static int
+retn(void)
+{
+	spc = pop16();
+	intm = intm & 0x7f | (intm & 0x40) << 1;
+	return 14;
+}
+
 static void
 swap(u8int a)
 {
@@ -673,7 +682,15 @@ ed(void)
 	case 0x5b: a = fetch16(); s[rE] = z80read(a++); s[rD] = z80read(a); return 20;
 	case 0x6b: a = fetch16(); s[rL] = z80read(a++); s[rH] = z80read(a); return 20;
 	case 0x7b: sp = read16(fetch16()); return 20;
-	case 0x4d: spc = pop16(); return 14;
+	case 0x45:
+	case 0x4d:
+	case 0x55:
+	case 0x5d:
+	case 0x65:
+	case 0x6d:
+	case 0x75:
+	case 0x7d:
+		return retn();
 	case 0x5e: intm = intm & 0xc0 | 2; return 8;
 	case 0x4f: return 9;
 	case 0x5f: return 9;
@@ -783,6 +800,7 @@ z80step(void)
 		intm = 0;
 		ipage = 0;
 		afterei = 0;
+		nmipend = 0;
 		halt = 0;
 		return 1;
 	}
@@ -794,6 +812,14 @@ z80step(void)
 	if((z80bus & BUSREQ) != 0){
 		z80bus |= BUSACK;
 		return 1;
+	}
+	if(nmipend != 0){
+		nmipend = 0;
+		halt = 0;
+		push16(spc);
+		intm &= ~0x80;
+		spc = 0x66;
+		return 11;
 	}
 	u8int skipirq = afterei;
 	if(skipirq)
@@ -1020,12 +1046,19 @@ z80step(void)
 }
 
 void
+z80nmi(void)
+{
+	nmipend = 1;
+}
+
+void
 z80reset(void)
 {
 	scurpc = spc = 0;
 	intm = 0;
 	ipage = 0;
 	afterei = 0;
+	nmipend = 0;
 	sp = 0xdff0;
 	halt = 0;
 	inplast = 0;

@@ -61,9 +61,17 @@ usage(void)
 static void
 process_inputs(void)
 {
+	static u16int oldkeys;
+	u16int k;
 	u16int v1, v2;
 
-	v1 = ~(keys & 0xffff);
+	k = keys & 0xffff;
+	/* Bit 6 is the console Pause/NMI button, not a joypad line. */
+	if((k & (1<<6)) != 0 && (oldkeys & (1<<6)) == 0)
+		z80nmi();
+	oldkeys = k;
+
+	v1 = ~k;
 	v2 = 0; //~(keys2 & 0xffff);
 
 	portDC = (v1 & 0x3f) + ((v2 << 6) & 0xc0);
