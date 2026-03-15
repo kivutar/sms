@@ -9,6 +9,7 @@
 
 uint8_t ipage, intm, z80irq;
 static uint8_t afterei;
+static uint8_t nmipend;
 uint16_t ix[2] = {0xffff, 0xffff};
 uint16_t pc, curpc;
 uint16_t sp = 0xdff0;
@@ -332,6 +333,14 @@ call2(uint16_t a, int cc)
 	push16(pc);
 	pc = a;
 	return 11;
+}
+
+static int
+retn(void)
+{
+	pc = pop16();
+	intm = intm & 0x7f | (intm & 0x40) << 1;
+	return 14;
 }
 
 static void
@@ -664,7 +673,15 @@ ed(void)
 	case 0x5b: a = fetch16(); s[rE] = z80read(a++); s[rD] = z80read(a); return 20;
 	case 0x6b: a = fetch16(); s[rL] = z80read(a++); s[rH] = z80read(a); return 20;
 	case 0x7b: sp = read16(fetch16()); return 20;
-	case 0x4d: pc = pop16(); return 14;
+	case 0x45:
+	case 0x4d:
+	case 0x55:
+	case 0x5d:
+	case 0x65:
+	case 0x6d:
+	case 0x75:
+	case 0x7d:
+		return retn();
 	case 0x5e: intm = intm & 0xc0 | 2; return 8;
 	case 0x4f: return 9;
 	case 0x5f: return 9;
@@ -776,6 +793,7 @@ z80step(void)
 		intm = 0;
 		ipage = 0;
 		afterei = 0;
+		nmipend = 0;
 		halt = 0;
 		return 1;
 	}
@@ -789,6 +807,14 @@ z80step(void)
 		printf("busreq\n");
 		z80bus |= BUSACK;
 		return 1;
+	}
+	if(nmipend != 0){
+		nmipend = 0;
+		halt = 0;
+		push16(pc);
+		intm &= ~0x80;
+		pc = 0x66;
+		return 11;
 	}
 	uint8_t skipirq = afterei;
 	if(skipirq)
@@ -1014,4 +1040,10 @@ z80step(void)
 	}
 	sysfatal("undefined z80 opcode %#.2x at pc=%#.4x", op, curpc);
 	return 0;
+}
+
+void
+z80nmi(void)
+{
+	nmipend = 1;
 }

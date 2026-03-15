@@ -16,6 +16,7 @@ enum { ymax = 262 };
 int vdpy = ymax - 1;
 static uint8_t scrollx;
 static int scrolly;
+static uint8_t bgprio[256];
 
 static void
 irqupdate(void)
@@ -51,6 +52,8 @@ planes(void)
 	uint16_t screenmap = (reg[PANT] & (ext224 ? 0x0c : 0x0e)) << 10;
 	if(ext224)
 		screenmap |= 0x700;
+
+	bgprio[vdpx] = 0;
 
 	if((reg[MODE1] & 1 << 5) && vdpx < 8){
 		int c = (reg[BGCOL] & 0x0f) + 16;
@@ -92,6 +95,8 @@ planes(void)
 		(((vram[data + 2] >> xx) & 1) << 2) +
 		(((vram[data + 3] >> xx) & 1) << 3);
 
+	if((info & 1 << 4) != 0 && c != 0)
+		bgprio[vdpx] = 1;
 	pixeldraw(vdpx, vdpy, cramc[c + paloff]);
 }
 
@@ -151,13 +156,17 @@ sprites(void)
 		int taddr = t3 + (t << 5) + ((vdpy - y) << 2);
 
 		for(int xx = 0; xx < 8; xx++){
+			int sx = x + xx;
+			if(sx >= xdisp)
+				break;
+
 			int c = ((vram[taddr] >> (7 - xx)) & 0x01) +
 				(((vram[taddr + 1] >> (7 - xx)) & 0x01) << 1) +
 				(((vram[taddr + 2] >> (7 - xx)) & 0x01) << 2) +
 				(((vram[taddr + 3] >> (7 - xx)) & 0x01) << 3);
 
-			if(c > 0)
-				pixeldraw(x + xx, vdpy, cramc[c + 16]);
+			if(c > 0 && !bgprio[sx])
+				pixeldraw(sx, vdpy, cramc[c + 16]);
 		}
 	}
 }

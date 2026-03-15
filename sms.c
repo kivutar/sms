@@ -100,6 +100,8 @@ static const int retro_bind[] = {
 void
 process_inputs()
 {
+	static bool pause_pressed;
+
 	for(int p = 0; p < 2; p++)
 	{
 		keys[p] = 0xff;
@@ -107,6 +109,13 @@ process_inputs()
 			if(input_state_cb(p, RETRO_DEVICE_JOYPAD, 0, id))
 				keys[p] = keys[p] & ~retro_bind[id];
 	}
+
+	if((keys[0] & retro_bind[RETRO_DEVICE_ID_JOYPAD_START]) == 0){
+		if(!pause_pressed)
+			z80nmi();
+		pause_pressed = true;
+	}else
+		pause_pressed = false;
 
 	portDC = (keys[0] & 0x3f) + ((keys[1] << 6) & 0xc0);
 	portDD = ((keys[1] >> 2) & 0x0f) | 0xf0;
