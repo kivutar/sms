@@ -13,7 +13,7 @@ OFILES=\
 HFILES=dat.h fns.h
 
 </sys/src/cmd/mkone
-eui.$O: ../eui.c
-	$CC $CFLAGS ../eui.c
+#eui.$O: ../eui.c
+#	$CC $CFLAGS ../eui.c
 #z80.$O: ../md/z80.c
 #	$CC $CFLAGS ../md/z80.c
