@@ -21,5 +21,5 @@ int audioout(void);
 void audiosample(void);
 void psginit(const u16int, const int);
 void psgwrite(const u8int);
-u16int psgstep(void);
+s16int psgstep(void);
 void mapperinit(void);

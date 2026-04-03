@@ -24,6 +24,8 @@ static int noiseflip;
 static int noiseout;
 static u8int curr_reg;
 static u8int curr_type;
+static double hpf_in;
+static double hpf_out;
 
 static void
 psgreset(void)
@@ -37,6 +39,8 @@ psgreset(void)
 	noiseout = 0;
 	curr_reg = 0;
 	curr_type = 0;
+	hpf_in = 0;
+	hpf_out = 0;
 }
 
 void
@@ -55,12 +59,12 @@ psgwrite(const u8int data)
 	}else if(curr_reg == 3){
 		freqreg[3] = data & 7;
 		noise = 0x8000;
-		noiseflip = 0;
-		noiseout = 0;
-	}else if(first)
-		freqreg[curr_reg] = (freqreg[curr_reg] & 0x3F0) | (data & 0x0F);
-	else
-		freqreg[curr_reg] = (freqreg[curr_reg] & 0x0F) | ((data & 0x3F) << 4);
+	}else{
+		if(first)
+			freqreg[curr_reg] = (freqreg[curr_reg] & 0x3F0) | (data & 0x0F);
+		else
+			freqreg[curr_reg] = (freqreg[curr_reg] & 0x0F) | ((data & 0x3F) << 4);
+	}
 }
 
 static inline u16int
@@ -79,8 +83,10 @@ vol(u8int chn)
 {
 	int on;
 
+	if(chn < 3 && freqreg[chn] <= 8)
+		return vol_table[attn[chn]] / 2;
 	on = chn == 3 ? noiseout : flipflop[chn];
-	return (on ? 1 : -1) * vol_table[attn[chn]];
+	return on ? vol_table[attn[chn]] : 0;
 }
 
 static inline void
@@ -108,20 +114,38 @@ noiseclock(void)
 	}
 }
 
-u16int
+s16int
 psgstep(void)
 {
+	s32int sample;
+	int steps;
+
+	sample = 0;
+	steps = 0;
 	while(cyc > 0){
 		toneclock(0);
 		toneclock(1);
 		toneclock(2);
 		noiseclock();
+		sample += vol(0) + vol(1) + vol(2) + vol(3);
+		steps++;
 		cyc--;
 	}
 
 	cyc += cyclespersample;
 
-	return vol(0) + vol(1) + vol(2) + vol(3);
+	if(steps == 0)
+		sample = vol(0) + vol(1) + vol(2) + vol(3);
+	else
+		sample /= steps;
+
+	hpf_out = 0.997159 * (hpf_out + sample - hpf_in);
+	hpf_in = sample;
+	if(hpf_out > 32767)
+		return 32767;
+	if(hpf_out < -32768)
+		return -32768;
+	return hpf_out;
 }
 
 void
@@ -132,7 +156,7 @@ audiosample(void)
 	if(sbufp == nil)
 		return;
 
-	v = (s16int)psgstep();
+	v = psgstep();
 	if(sbufp < sbuf + nelem(sbuf) - 1){
 		*sbufp++ = v;
 		*sbufp++ = v;
