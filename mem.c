@@ -37,9 +37,9 @@ cramwrite(u16int a, u8int v)
 {
 	cram[a & 0x1f] = v;
 
-	u8int r = (v & 0x03) << 6;
-	u8int g = (v & 0x0c) << 4;
-	u8int b = (v & 0x30) << 2;
+	u8int r = (v & 0x03) * 0x55;
+	u8int g = (v>>2 & 0x03) * 0x55;
+	u8int b = (v>>4 & 0x03) * 0x55;
 
 	cramc[a & 0x1f] = (r << 16) | (g << 8) | b;
 }
